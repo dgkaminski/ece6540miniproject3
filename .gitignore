@@ -1,0 +1,21 @@
+# Cadence Virtuoso lock and temporary files
+*.tmp
+*.bak
+*.old
+*~
+
+# ADE and Spectre generated run output
+netlist/
+psf/
+raw/
+spectre.out
+*.raw
+*.trn
+*.tran
+*.ic
+*.st0
+*.sw0
+*.pa0
+*.mt0
+*.measure
+*.log
