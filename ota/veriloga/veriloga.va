@@ -1,0 +1,264 @@
+`include "constants.vams"
+`include "disciplines.vams"
+
+module real_diff_ota(Vinp, Vinn, Voutp, Voutn, vdd2, Ibias, gnd, Vref);
+    inout Vinp, Vinn, Voutp, Voutn, vdd2, Ibias, gnd, Vref;
+    electrical Vinp, Vinn, Voutp, Voutn, vdd2, Ibias, gnd, Vref;
+
+    // --- Differential AC Parameters ---
+    parameter real Rout_se = 500e3;                 
+    parameter real fp1_diff = 12.1938e6;            
+    parameter real Cload_ext_se = 10e-15;           
+    parameter real b1_diff = 1.14398e-11;
+    parameter real b2_diff = 1.58240e-23;
+
+    // Support Systems
+    parameter real gm_cm = 1e-3; 
+
+    // Internal Variables
+    real Cout_se_internal;
+    real vid, vocm, iout_diff;
+    real pwr_en_raw, pwr_en, effective_Vref;
+    
+    // Differential Mode Arrays & Variables
+    real Vout_dm_arr[0:20];
+    real vid_clamped, idx_vid_real, rem_vid;
+    integer idx_vid;
+    real Vout_dm_target, Vout_dm_filt;
+
+    // Common Mode Arrays & Variables
+    real Vout_cm_arr[0:142]; 
+    real fz_arr[0:12], fp1_arr[0:12], fp2_arr[0:12], fp3_arr[0:12];
+    
+    real vcm_in, vcm_in_clamped, idx_cm_real, rem_cm;
+    real abs_vid_clamped, idx_dm_real, rem_dm;
+    integer idx_cm, idx_dm;
+    
+    real val_00, val_01, val_10, val_11, val_0, val_1;
+    real Vout_cm_target;
+    
+    real fz_val, fp1_val, fp2_val, fp3_val;
+    real cz, cp1, cp2, cp3;
+    real G_node, C_node, tau_node;
+    real vcm_filt, icm_inj;
+
+    // Declared array variables for Spectre laplace_nd
+    real num_cm[0:2]; 
+    real den_cm[0:3];
+
+    analog begin
+        @(initial_step) begin
+            C_node = 1.0 / (`M_TWO_PI * Rout_se * fp1_diff);
+            Cout_se_internal = C_node - Cload_ext_se;
+            
+            G_node = (1.0 / Rout_se) + (gm_cm / 2.0);
+            tau_node = C_node / G_node; 
+
+            // Differential DC transfer curve (-10mV to 10mV, 1mV step)
+            Vout_dm_arr[0] = -0.9078; Vout_dm_arr[1] = -0.8856; Vout_dm_arr[2] = -0.8591; Vout_dm_arr[3] = -0.8248; Vout_dm_arr[4] = -0.7724;
+            Vout_dm_arr[5] = -0.6775; Vout_dm_arr[6] = -0.5390; Vout_dm_arr[7] = -0.3901; Vout_dm_arr[8] = -0.2540; Vout_dm_arr[9] = -0.1261;
+            Vout_dm_arr[10] = 0.0000; Vout_dm_arr[11] = 0.1261; Vout_dm_arr[12] = 0.2540; Vout_dm_arr[13] = 0.3901; Vout_dm_arr[14] = 0.5390;
+            Vout_dm_arr[15] = 0.6775; Vout_dm_arr[16] = 0.7724; Vout_dm_arr[17] = 0.8248; Vout_dm_arr[18] = 0.8591; Vout_dm_arr[19] = 0.8856;
+            Vout_dm_arr[20] = 0.9078;
+
+            // AC High-Frequency Common-Mode Poles (0.0V to 1.2V)
+            fz_arr[0] = 5.770653e+06;  fp1_arr[0] = 7.728785e+08;  fp2_arr[0] = 6.170366e+09; fp3_arr[0] = 6.170366e+09;
+            fz_arr[1] = 5.825199e+06;  fp1_arr[1] = 7.609490e+08;  fp2_arr[1] = 6.301664e+09; fp3_arr[1] = 6.301664e+09;
+            fz_arr[2] = 5.889269e+06;  fp1_arr[2] = 7.482402e+08;  fp2_arr[2] = 6.422898e+09; fp3_arr[2] = 6.422898e+09;
+            fz_arr[3] = 5.987731e+06;  fp1_arr[3] = 7.346005e+08;  fp2_arr[3] = 6.549481e+09; fp3_arr[3] = 6.549481e+09;
+            fz_arr[4] = 6.160762e+06;  fp1_arr[4] = 7.215536e+08;  fp2_arr[4] = 6.675008e+09; fp3_arr[4] = 6.675008e+09;
+            fz_arr[5] = 6.466931e+06;  fp1_arr[5] = 7.119084e+08;  fp2_arr[5] = 6.779810e+09; fp3_arr[5] = 6.779809e+09;
+            fz_arr[6] = 6.946085e+06;  fp1_arr[6] = 7.052811e+08;  fp2_arr[6] = 6.852356e+09; fp3_arr[6] = 6.852356e+09;
+            fz_arr[7] = 7.703652e+06;  fp1_arr[7] = 6.988145e+08;  fp2_arr[7] = 6.894422e+09; fp3_arr[7] = 6.894423e+09;
+            fz_arr[8] = 9.135943e+06;  fp1_arr[8] = 6.878748e+08;  fp2_arr[8] = 6.897771e+09; fp3_arr[8] = 6.897772e+09;
+            fz_arr[9] = 1.343009e+07;  fp1_arr[9] = 6.545443e+08;  fp2_arr[9] = 5.855643e+09; fp3_arr[9] = 7.851416e+09;
+            fz_arr[10]= 2.564938e+07;  fp1_arr[10]= 5.302982e+08;  fp2_arr[10]= 4.643710e+09; fp3_arr[10]= 8.880730e+09;
+            fz_arr[11]= 3.280433e+07;  fp1_arr[11]= 3.757261e+08;  fp2_arr[11]= 4.559114e+09; fp3_arr[11]= 9.800564e+09;
+            fz_arr[12]= 3.889693e+07;  fp1_arr[12]= 3.275156e+08;  fp2_arr[12]= 4.702687e+09; fp3_arr[12]= 9.585185e+09;
+
+            // 2D DC Common Mode Output Array 
+            // Flattened symmetrically for abs(Vin_dm) from 0mV to 10mV in 1mV steps
+            
+            // Vcm = 0.0V
+            Vout_cm_arr[0] = 0.8981; Vout_cm_arr[1] = 0.9012; Vout_cm_arr[2] = 0.9127; Vout_cm_arr[3] = 0.9410;
+            Vout_cm_arr[4] = 0.9965; Vout_cm_arr[5] = 1.0620; Vout_cm_arr[6] = 1.1160; Vout_cm_arr[7] = 1.1470;
+            Vout_cm_arr[8] = 1.1660; Vout_cm_arr[9] = 1.1790; Vout_cm_arr[10] = 1.1890;
+            // Vcm = 0.1V
+            Vout_cm_arr[11] = 0.8980; Vout_cm_arr[12] = 0.9013; Vout_cm_arr[13] = 0.9136; Vout_cm_arr[14] = 0.9445;
+            Vout_cm_arr[15] = 1.0040; Vout_cm_arr[16] = 1.0700; Vout_cm_arr[17] = 1.1220; Vout_cm_arr[18] = 1.1510;
+            Vout_cm_arr[19] = 1.1690; Vout_cm_arr[20] = 1.1810; Vout_cm_arr[21] = 1.1910;
+            // Vcm = 0.2V
+            Vout_cm_arr[22] = 0.8979; Vout_cm_arr[23] = 0.9013; Vout_cm_arr[24] = 0.9143; Vout_cm_arr[25] = 0.9471;
+            Vout_cm_arr[26] = 1.0090; Vout_cm_arr[27] = 1.0760; Vout_cm_arr[28] = 1.1260; Vout_cm_arr[29] = 1.1540;
+            Vout_cm_arr[30] = 1.1700; Vout_cm_arr[31] = 1.1830; Vout_cm_arr[32] = 1.1930;
+            // Vcm = 0.3V
+            Vout_cm_arr[33] = 0.8978; Vout_cm_arr[34] = 0.9013; Vout_cm_arr[35] = 0.9148; Vout_cm_arr[36] = 0.9491;
+            Vout_cm_arr[37] = 1.0130; Vout_cm_arr[38] = 1.0800; Vout_cm_arr[39] = 1.1290; Vout_cm_arr[40] = 1.1550;
+            Vout_cm_arr[41] = 1.1720; Vout_cm_arr[42] = 1.1840; Vout_cm_arr[43] = 1.1930;
+            // Vcm = 0.4V
+            Vout_cm_arr[44] = 0.8977; Vout_cm_arr[45] = 0.9013; Vout_cm_arr[46] = 0.9151; Vout_cm_arr[47] = 0.9506;
+            Vout_cm_arr[48] = 1.0160; Vout_cm_arr[49] = 1.0830; Vout_cm_arr[50] = 1.1310; Vout_cm_arr[51] = 1.1560;
+            Vout_cm_arr[52] = 1.1730; Vout_cm_arr[53] = 1.1840; Vout_cm_arr[54] = 1.1940;
+            // Vcm = 0.5V
+            Vout_cm_arr[55] = 0.8976; Vout_cm_arr[56] = 0.9013; Vout_cm_arr[57] = 0.9154; Vout_cm_arr[58] = 0.9518;
+            Vout_cm_arr[59] = 1.0180; Vout_cm_arr[60] = 1.0860; Vout_cm_arr[61] = 1.1320; Vout_cm_arr[62] = 1.1570;
+            Vout_cm_arr[63] = 1.1730; Vout_cm_arr[64] = 1.1850; Vout_cm_arr[65] = 1.1940;
+            // Vcm = 0.6V
+            Vout_cm_arr[66] = 0.8975; Vout_cm_arr[67] = 0.9012; Vout_cm_arr[68] = 0.9156; Vout_cm_arr[69] = 0.9528;
+            Vout_cm_arr[70] = 1.0200; Vout_cm_arr[71] = 1.0870; Vout_cm_arr[72] = 1.1330; Vout_cm_arr[73] = 1.1580;
+            Vout_cm_arr[74] = 1.1740; Vout_cm_arr[75] = 1.1850; Vout_cm_arr[76] = 1.1950;
+            // Vcm = 0.7V
+            Vout_cm_arr[77] = 0.8973; Vout_cm_arr[78] = 0.9011; Vout_cm_arr[79] = 0.9156; Vout_cm_arr[80] = 0.9535;
+            Vout_cm_arr[81] = 1.0210; Vout_cm_arr[82] = 1.0890; Vout_cm_arr[83] = 1.1340; Vout_cm_arr[84] = 1.1580;
+            Vout_cm_arr[85] = 1.1740; Vout_cm_arr[86] = 1.1850; Vout_cm_arr[87] = 1.1950;
+            // Vcm = 0.8V
+            Vout_cm_arr[88] = 0.8972; Vout_cm_arr[89] = 0.9010; Vout_cm_arr[90] = 0.9156; Vout_cm_arr[91] = 0.9540;
+            Vout_cm_arr[92] = 1.0220; Vout_cm_arr[93] = 1.0900; Vout_cm_arr[94] = 1.1350; Vout_cm_arr[95] = 1.1590;
+            Vout_cm_arr[96] = 1.1740; Vout_cm_arr[97] = 1.1860; Vout_cm_arr[98] = 1.1950;
+            // Vcm = 0.9V
+            Vout_cm_arr[99] = 0.8969; Vout_cm_arr[100] = 0.9007; Vout_cm_arr[101] = 0.9155; Vout_cm_arr[102] = 0.9540;
+            Vout_cm_arr[103] = 1.0220; Vout_cm_arr[104] = 1.0900; Vout_cm_arr[105] = 1.1350; Vout_cm_arr[106] = 1.1590;
+            Vout_cm_arr[107] = 1.1740; Vout_cm_arr[108] = 1.1850; Vout_cm_arr[109] = 1.1950;
+            // Vcm = 1.0V
+            Vout_cm_arr[110] = 0.8963; Vout_cm_arr[111] = 0.9001; Vout_cm_arr[112] = 0.9145; Vout_cm_arr[113] = 0.9523;
+            Vout_cm_arr[114] = 1.0200; Vout_cm_arr[115] = 1.0880; Vout_cm_arr[116] = 1.1330; Vout_cm_arr[117] = 1.1570;
+            Vout_cm_arr[118] = 1.1730; Vout_cm_arr[119] = 1.1840; Vout_cm_arr[120] = 1.1940;
+            // Vcm = 1.1V
+            Vout_cm_arr[121] = 0.8944; Vout_cm_arr[122] = 0.8978; Vout_cm_arr[123] = 0.9108; Vout_cm_arr[124] = 0.9448;
+            Vout_cm_arr[125] = 1.0090; Vout_cm_arr[126] = 1.0770; Vout_cm_arr[127] = 1.1250; Vout_cm_arr[128] = 1.1510;
+            Vout_cm_arr[129] = 1.1670; Vout_cm_arr[130] = 1.1790; Vout_cm_arr[131] = 1.1890;
+            // Vcm = 1.2V
+            Vout_cm_arr[132] = 0.8909; Vout_cm_arr[133] = 0.8937; Vout_cm_arr[134] = 0.9044; Vout_cm_arr[135] = 0.9316;
+            Vout_cm_arr[136] = 0.9877; Vout_cm_arr[137] = 1.0540; Vout_cm_arr[138] = 1.1070; Vout_cm_arr[139] = 1.1380;
+            Vout_cm_arr[140] = 1.1560; Vout_cm_arr[141] = 1.1690; Vout_cm_arr[142] = 1.1790;
+        end
+
+        // --------------------------------------------------------
+        // 0. POWER ENABLE & STARTUP LOGIC
+        // --------------------------------------------------------
+        // Enforces Vout = 0V absolute when Vdd drops below 1.0V or Ibias drops below 1?A (1mV on 1k load)
+        pwr_en_raw = ((V(vdd2, gnd) > 1.0) && (abs(V(Ibias, gnd)) > 1e-3)) ? 1.0 : 0.0;
+        pwr_en = transition(pwr_en_raw, 10e-9, 10e-9, 10e-9);
+
+        // Scale target reference voltage down to ground when unpowered
+        effective_Vref = V(Vref) * pwr_en;
+
+        // --------------------------------------------------------
+        // 1. DIFFERENTIAL MODE PATH
+        // --------------------------------------------------------
+        vid = V(Vinp) - V(Vinn);
+        vid_clamped = vid;
+        if (vid_clamped < -10e-3) vid_clamped = -10e-3;
+        if (vid_clamped > 10e-3)  vid_clamped = 10e-3;
+        
+        idx_vid_real = (vid_clamped + 10e-3) / 1e-3;
+        idx_vid = $rtoi(floor(idx_vid_real));
+        
+        if (idx_vid >= 20) begin
+            idx_vid = 19;
+            rem_vid = 1.0;
+        end else if (idx_vid < 0) begin
+            idx_vid = 0;
+            rem_vid = 0.0;
+        end else begin
+            rem_vid = idx_vid_real - idx_vid;
+        end
+        
+        Vout_dm_target = Vout_dm_arr[idx_vid] * (1.0 - rem_vid) + Vout_dm_arr[idx_vid+1] * rem_vid;
+        Vout_dm_filt = laplace_nd(Vout_dm_target, {1.0}, {1.0, b1_diff, b2_diff});
+        
+        // Scale differential drive by power enable
+        iout_diff = pwr_en * (Vout_dm_filt / (2.0 * Rout_se));
+
+        // --------------------------------------------------------
+        // 2. COMMON-MODE PATH & BILINEAR INTERPOLATION 
+        // --------------------------------------------------------
+        vcm_in = (V(Vinp) + V(Vinn)) / 2.0;
+        vcm_in_clamped = vcm_in;
+        if (vcm_in_clamped < 0.0) vcm_in_clamped = 0.0;
+        if (vcm_in_clamped > 1.2) vcm_in_clamped = 1.2;
+
+        abs_vid_clamped = abs(vid);
+        if (abs_vid_clamped > 10e-3) abs_vid_clamped = 10e-3;
+
+        idx_cm_real = vcm_in_clamped / 0.1;
+        idx_cm = $rtoi(floor(idx_cm_real));
+        
+        if (idx_cm >= 12) begin
+            idx_cm = 11;
+            rem_cm = 1.0; 
+        end else if (idx_cm < 0) begin
+            idx_cm = 0;
+            rem_cm = 0.0;
+        end else begin
+            rem_cm = idx_cm_real - idx_cm;
+        end
+
+        idx_dm_real = abs_vid_clamped / 1e-3;
+        idx_dm = $rtoi(floor(idx_dm_real));
+
+        if (idx_dm >= 10) begin
+            idx_dm = 9;
+            rem_dm = 1.0;
+        end else if (idx_dm < 0) begin
+            idx_dm = 0;
+            rem_dm = 0.0;
+        end else begin
+            rem_dm = idx_dm_real - idx_dm;
+        end
+
+        val_00 = Vout_cm_arr[idx_cm * 11 + idx_dm];
+        val_01 = Vout_cm_arr[idx_cm * 11 + idx_dm + 1];
+        val_10 = Vout_cm_arr[(idx_cm + 1) * 11 + idx_dm];
+        val_11 = Vout_cm_arr[(idx_cm + 1) * 11 + idx_dm + 1];
+
+        val_0 = val_00 * (1.0 - rem_dm) + val_01 * rem_dm;
+        val_1 = val_10 * (1.0 - rem_dm) + val_11 * rem_dm;
+        Vout_cm_target = val_0 * (1.0 - rem_cm) + val_1 * rem_cm;
+
+        fz_val  = fz_arr[idx_cm]  * (1.0 - rem_cm) + fz_arr[idx_cm+1]  * rem_cm;
+        fp1_val = fp1_arr[idx_cm] * (1.0 - rem_cm) + fp1_arr[idx_cm+1] * rem_cm;
+        fp2_val = fp2_arr[idx_cm] * (1.0 - rem_cm) + fp2_arr[idx_cm+1] * rem_cm;
+        fp3_val = fp3_arr[idx_cm] * (1.0 - rem_cm) + fp3_arr[idx_cm+1] * rem_cm;
+
+        cz  = 1.0 / (`M_TWO_PI * fz_val);
+        cp1 = 1.0 / (`M_TWO_PI * fp1_val);
+        cp2 = 1.0 / (`M_TWO_PI * fp2_val);
+        cp3 = 1.0 / (`M_TWO_PI * fp3_val);
+        
+        num_cm[0] = 1.0;
+        num_cm[1] = cz + tau_node; 
+        num_cm[2] = cz * tau_node;
+
+        den_cm[0] = 1.0;
+        den_cm[1] = cp1 + cp2 + cp3;
+        den_cm[2] = (cp1 * cp2) + (cp1 * cp3) + (cp2 * cp3);
+        den_cm[3] = cp1 * cp2 * cp3;
+        
+        vcm_filt = laplace_nd(Vout_cm_target, num_cm, den_cm);
+        
+        // Scale CM current drive by power enable
+        icm_inj = pwr_en * G_node * (vcm_filt - V(Vref));
+
+        // --------------------------------------------------------
+        // 3. OUTPUT SUMMATION & LOAD
+        // --------------------------------------------------------
+        I(Voutp, gnd) <+ -iout_diff - icm_inj;
+        I(Voutn, gnd) <+  iout_diff - icm_inj;
+
+        // When effective_Vref = 0, this explicitly pulls the outputs to exactly 0V
+        I(Voutp, gnd) <+ (V(Voutp) - effective_Vref) / Rout_se;
+        I(Voutn, gnd) <+ (V(Voutn) - effective_Vref) / Rout_se;
+
+        // Caps referenced strictly to ground to avoid current spikes during shutdown transitions
+        I(Voutp, gnd) <+ Cout_se_internal * ddt(V(Voutp));
+        I(Voutn, gnd) <+ Cout_se_internal * ddt(V(Voutn));
+
+        vocm = (V(Voutp) + V(Voutn)) / 2.0;
+        I(Voutp, gnd) <+ pwr_en * gm_cm * (vocm - effective_Vref) / 2.0;
+        I(Voutn, gnd) <+ pwr_en * gm_cm * (vocm - effective_Vref) / 2.0;
+
+        I(Ibias, gnd) <+ V(Ibias, gnd) / 1000.0; 
+        I(vdd2, gnd) <+ pwr_en * abs(I(Ibias, gnd)) * 15.0; 
+    end
+endmodule
