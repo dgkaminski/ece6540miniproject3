@@ -32,7 +32,7 @@
 				</tooloptions>
 				<vars>
 					<var>fclk
-						<value>1M</value>
+						<value>20M</value>
 					</var>
 					<var>N
 						<value>10</value>
@@ -41,10 +41,10 @@
 						<value>2500</value>
 					</var>
 					<var>Wn
-						<value>2u</value>
+						<value>4u</value>
 					</var>
 					<var>Wp
-						<value>2u</value>
+						<value>4u</value>
 					</var>
 				</vars>
 				<outputs>
@@ -109,6 +109,8 @@
 			<copyreferenceresults>1</copyreferenceresults>
 		</incrementalsimsetup>
 		<overwritehistoryname>ExplorerRun.0</overwritehistoryname>
+		<jobpolicyname>Maestro Default</jobpolicyname>
+		<netlistjobpolicyname>Netlisting Default</netlistjobpolicyname>
 	</active>
 	<history>History
 	</history>
