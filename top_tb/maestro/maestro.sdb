@@ -46,9 +46,108 @@
 					<var>Wp
 						<value>4u</value>
 					</var>
+					<var>VinCM
+						<value>1</value>
+					</var>
+					<var>VinDM
+						<value>1</value>
+					</var>
+					<var>fsin
+						<value>35k</value>
+					</var>
+					<var>C1
+						<value>100f</value>
+					</var>
+					<var>C2
+						<value>100f</value>
+					</var>
 				</vars>
 				<outputs>
 					<output>VoutDM_tran
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VT("/VoutDM") 2.5e-08 1.5025e-05 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>"/Vmidn"
+						<evalType>point</evalType>
+					</output>
+					<output>"/Vmidn1"
+						<evalType>point</evalType>
+					</output>
+					<output>"/Vmidp"
+						<evalType>point</evalType>
+					</output>
+					<output>"/Vmidp1"
+						<evalType>point</evalType>
+					</output>
+					<output>sample(VT("/VoutDM") 2.002441e-05 0.0002199756 "linear" 4.882813e-08)
+						<evalType>point</evalType>
+					</output>
+					<output>sample(VoutDM_tran 2.002441e-05 0.0002199756 "linear" 4.882813e-08)
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VT("/VoutDM") 1.024414e-06 9.959961e-06 "linear" 4.882813e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VT("/VoutDM") 1e-06 1e-05 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VT("/VoutDM") 1e-06 2e-06 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VT("/VoutDM") 2.5e-08 1.975e-06 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VT("/VoutDM") 3.75e-08 1.9875e-06 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VT("/VoutDM") 1.0125e-06 9.9625e-06 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VoutDM_tran 1.0125e-06 9.9625e-06 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VoutDM_tran 1.25e-08 9.9625e-06 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>X
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VT("/VoutDM") 1.25e-08 9.9625e-06 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VT("/VoutDM") 1.25e-08 1.9625e-06 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>average(sample(VT("/VoutDM") 1.0125e-06 3.99625e-05 "linear" 5e-08))
+						<evalType>point</evalType>
+					</output>
+					<output>Vmidp1_tran
+						<evalType>point</evalType>
+					</output>
+					<output>Vmidn1_tran
+						<evalType>point</evalType>
+					</output>
+					<output>vtime('tran "/Vmidp1")
+						<evalType>point</evalType>
+					</output>
+					<output>Vmip2_tran
+						<evalType>point</evalType>
+					</output>
+					<output>Vmidn2_tran
+						<evalType>point</evalType>
+					</output>
+					<output>/Vmidn1
+						<evalType>point</evalType>
+					</output>
+					<output>/Vmidp1
+						<evalType>point</evalType>
+					</output>
+					<output>/Vmidn2
+						<evalType>point</evalType>
+					</output>
+					<output>/Vmidp2
 						<evalType>point</evalType>
 					</output>
 				</outputs>
@@ -111,6 +210,14 @@
 		<overwritehistoryname>ExplorerRun.0</overwritehistoryname>
 		<jobpolicyname>Maestro Default</jobpolicyname>
 		<netlistjobpolicyname>Netlisting Default</netlistjobpolicyname>
+		<resultsviews>
+			<resultsview>outputSetup</resultsview>
+		</resultsviews>
+		<useresultsviewfilters>
+			<useresultsviewfilter>outputSetup
+				<value></value>
+			</useresultsviewfilter>
+		</useresultsviewfilters>
 	</active>
 	<history>History
 	</history>
