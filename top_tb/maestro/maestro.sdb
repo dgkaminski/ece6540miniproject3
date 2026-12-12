@@ -8,14 +8,14 @@
 		<sharedvarinfo></sharedvarinfo>
 		<overwritehistory>0</overwritehistory>
 		<tests>
-			<test>miniproject3_git_top_tb_1
+			<test>Top
 				<tool>ADE</tool>
 				<tooloptions>
 					<option>cell
 						<value>top_tb</value>
 					</option>
 					<option>lib
-						<value>miniproject3_git</value>
+						<value>ece6540miniproject3</value>
 					</option>
 					<option>path
 						<value>$AXL_SETUPDB_DIR</value>
@@ -34,32 +34,32 @@
 					<var>fclk
 						<value>20.48M</value>
 					</var>
+					<var>fsin
+						<value>8750</value>
+					</var>
+					<var>VinDM
+						<value>1</value>
+					</var>
+					<var>VinCM
+						<value>1</value>
+					</var>
 					<var>N
 						<value>10</value>
 					</var>
 					<var>M
 						<value>2500</value>
 					</var>
-					<var>Wn
-						<value>4u</value>
-					</var>
-					<var>Wp
-						<value>4u</value>
-					</var>
-					<var>VinCM
-						<value>1</value>
-					</var>
-					<var>VinDM
-						<value>1</value>
-					</var>
-					<var>fsin
-						<value>8750</value>
-					</var>
 					<var>C1
 						<value>100f</value>
 					</var>
 					<var>C2
 						<value>100f</value>
+					</var>
+					<var>Wn
+						<value>4u</value>
+					</var>
+					<var>Wp
+						<value>4u</value>
 					</var>
 				</vars>
 				<outputs>
@@ -163,6 +163,7 @@
 		<currentmode>Single Run, Sweeps and Corners</currentmode>
 		<checksasserts netlist="0">
 			<test netlist="0" netlistscope="all">miniproject3_git_top_tb_1</test>
+			<test netlist="0" netlistscope="all">Top</test>
 		</checksasserts>
 		<plottingoptions>
 			<plottingoption>waveformtemplate
