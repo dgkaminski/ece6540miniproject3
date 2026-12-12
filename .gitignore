@@ -19,3 +19,4 @@ spectre.out
 *.mt0
 *.measure
 *.log
+*cdslck*
