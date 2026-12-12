@@ -32,7 +32,7 @@
 				</tooloptions>
 				<vars>
 					<var>fclk
-						<value>20M</value>
+						<value>20.48M</value>
 					</var>
 					<var>N
 						<value>10</value>
@@ -53,7 +53,7 @@
 						<value>1</value>
 					</var>
 					<var>fsin
-						<value>35k</value>
+						<value>8750</value>
 					</var>
 					<var>C1
 						<value>100f</value>
@@ -166,10 +166,10 @@
 		</checksasserts>
 		<plottingoptions>
 			<plottingoption>waveformtemplate
-				<value>(None)</value>
+				<value></value>
 			</plottingoption>
 			<plottingoption>plottingmode
-				<value>New Win</value>
+				<value>Append</value>
 			</plottingoption>
 			<plottingoption>plottype
 				<value>None</value>
@@ -178,7 +178,7 @@
 				<value>no</value>
 			</plottingoption>
 			<plottingoption>useMaestroPlottingTemplate
-				<value>yes</value>
+				<value>no</value>
 			</plottingoption>
 			<plottingoption>allplottingtemplates
 				<value></value>
@@ -190,7 +190,7 @@
 				<value>no</value>
 			</plottingoption>
 			<plottingoption>autoplotmode
-				<value>New Win</value>
+				<value>Append</value>
 			</plottingoption>
 		</plottingoptions>
 		<exploreroptions>
@@ -198,7 +198,7 @@
 				<value>(None)</value>
 			</exploreroption>
 			<exploreroption>autoplotmode
-				<value>New Win</value>
+				<value>Append</value>
 			</exploreroption>
 		</exploreroptions>
 		<incrementalsimsetup>
@@ -218,6 +218,9 @@
 				<value></value>
 			</useresultsviewfilter>
 		</useresultsviewfilters>
+		<incrementalsimulationoptions>
+			<incrementalSimulation>0</incrementalSimulation>
+		</incrementalsimulationoptions>
 	</active>
 	<history>History
 	</history>
