@@ -1,0 +1,84 @@
+`include "constants.vams"
+`include "disciplines.vams"
+
+module sigmadelta_thirdorder(vin, vclk, vout);
+
+    input vin, vclk;
+    output vout;
+
+    electrical vin, vclk, vout;
+
+    // Original externally accessible parameters
+    parameter real vth        = 0.0;
+    parameter real vout_high  = 5.0;
+    parameter real vtrans_clk = 2.5;
+    parameter real trise      = 20n from (0:inf);
+    parameter real tfall      = 20n from (0:inf);
+    parameter real tdel       = 0.0 from [0:inf);
+
+    // Internal variables
+    real vsum, vd;
+    real vint1, vint2, vint3;
+    real vout_val, hi, lo;
+    real vquant;
+
+    analog begin
+
+        @(initial_step) begin
+
+            hi = 1.0;
+            lo = -1.0;
+
+            vint1 = 0.0;
+            vint2 = 0.0;
+            vint3 = 0.0;
+
+            vsum = 0.0;
+            vquant = 0.0;
+
+            vout_val = hi;
+            vd = vout_high * vout_val;
+
+        end
+
+        @(cross(V(vclk)-vtrans_clk, +1)) begin
+
+            // Feedforward summation
+            vquant = V(vin)
+                   + 0.661458333333 * vint1
+                   + 0.171875       * vint2
+                   + 0.015625       * vint3;
+
+            // Quantizer
+            if (vquant > vth)
+                vout_val = hi;
+            else
+                vout_val = lo;
+
+            // Feedback DAC
+            vd = vout_high * vout_val;
+
+            // Feedback summation
+            vsum = V(vin) - vd;
+
+            // Third integrator
+            vint3 = vint3 + vint2
+                          + 0.5 * vint1
+                          + vsum / 6.0;
+
+            // Second integrator
+            vint2 = vint2 + vint1
+                          + 0.5 * vsum;
+
+            // First integrator
+            vint1 = vint1 + vsum;
+
+        end
+
+        V(vout) <+ transition(
+            vout_val, tdel, trise, tfall
+        );
+
+    end
+
+endmodule

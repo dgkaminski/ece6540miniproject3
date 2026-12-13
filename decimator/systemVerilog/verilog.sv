@@ -13,7 +13,7 @@ localparam counter_width = $clog2(dec_fac);
 
 logic [counter_width-1:0] counter;
 
-always @(posedge clkin) begin
+always @(posedge clkin or posedge reset) begin
     if (reset) begin
         clkout  <= 1'b0;
         counter <= 0;
